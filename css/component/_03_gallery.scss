@@ -1,0 +1,214 @@
+@use '../foundation/_variables' as v;
+@use '../foundation/_mixin' as m;
+
+.gallery {
+    --edge:             max(1rem, (100% - #{v.$wrapper}) / 2 + 1rem);   // ページ左右の余白
+    --indent:           2rem;                                           // ハンバーガーメニューの幅ぶん左からズラす大きさ
+    --side:             calc(var(--edge) + var(--indent));
+    --card:             clamp(16rem, 14.514rem + 6.1vw, 20rem);         // https://min-max-calculator.9elements.com/?256,320,390,1440
+    --gap:              clamp(0.75rem, -0.457rem + 4.95vw, 4rem);       // https://min-max-calculator.9elements.com/?12,64,390,1440
+    --top:              16rem;
+    --bottom:           clamp(4rem, 10lvh, 8rem);                       // 文章からプログレスバーまで、プログレスバーからセクション下端まで
+    --heading-size:     #{v.$font-size-heading};
+    --heading-gap:      2rem;                                           // 見出しと前後ボタンの間
+    --nav-size:         clamp(2.5rem, 1.943rem + 2.29vw, 4rem);         // https://min-max-calculator.9elements.com/?40,64,390,1440
+    // タッパブルなので2.5rem以上。2 * nav-size + gapが常にheadingより小さくなることを確認済
+    --head-to-cards:    8rem;                                           // 前後ボタンの下端から、いちばん上の写真の上端まで
+    --photo-to-text:    clamp(1.5rem, 2.5lvh, 2rem);                    // 写真の領域の下端から罫線まで
+    // clamp(rem, lvh, rem) の有効になる数値(概算)
+    //                    resolution    --bottom    --photo-to-text
+    // iPhone SE Gen3     375x667       lvh         min
+    // iPhone 16 Pro Max  440x956       lvh         min
+    // Galaxy S25         360x780       lvh         min
+    // FHD                              lvh         min
+    // WQHD                             lvh         lvh
+    // 4K                               max         max
+
+    background-image: linear-gradient(to bottom, v.$backgroundcolor-dark 0%, v.$backgroundcolor-light 100%);
+    color: v.$text-color-light;
+
+    &__head {
+        position: absolute;
+        top: var(--top);
+        left: var(--side);
+        display: grid;
+        row-gap: var(--heading-gap);
+        justify-items: end;
+    }
+
+    &__heading {
+        font-family: v.$garamond, serif;
+        font-size: var(--heading-size);
+        line-height: 1;
+        letter-spacing: -0.04em;
+    }
+
+    &__nav {
+        display: flex;
+        gap: 1rem;
+    }
+
+    &__nav-button {
+        --transition: 1.2s cubic-bezier(0.32, 1, 0.56, 1);
+
+        display: grid;
+        place-items: center;
+        width: var(--nav-size);
+        height: var(--nav-size);
+        border: 1px solid v.a(v.$text-color-light, v.$opacity-half);
+        border-radius: 50%;
+        color: v.$text-color-light;
+        font-family: v.$marcellus, sans-serif;
+        font-size: 1rem;
+        line-height: 1;
+        transition: opacity var(--transition), background-color var(--transition);
+
+        &:hover:not(:disabled) {background-color: v.a(v.$text-color-light, v.$opacity-muted);}
+        &:disabled {
+            opacity: v.$opacity-muted;
+            cursor: default;
+        }
+    }
+
+    &__stage {
+        --head-row: calc(var(--heading-size) + var(--heading-gap) + var(--nav-size) + var(--head-to-cards) - var(--photo-to-text));
+
+        display: grid;
+        grid-template-rows: var(--head-row) max-content max-content;
+        grid-auto-flow: column;
+        grid-auto-columns: max-content;
+        align-items: start;
+        gap: var(--photo-to-text) var(--gap);
+        padding: var(--top) var(--side) var(--bottom);
+
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        scroll-padding-inline: var(--side);
+        scrollbar-width: none;
+        &::-webkit-scrollbar {display: none;}
+
+        &:focus-visible {
+            outline: none;
+            background-color: v.a(v.$text-color-light, 0.05);
+        }
+
+        @media (hover: hover) and (pointer: fine) {     // 一部のAndroidスマートフォン用にpointer: fineで厳密な判定に。
+            &.is-scrollable {cursor: grab;}
+            &.is-dragging {
+                cursor: grabbing;
+                scroll-snap-type: none;
+            }
+        }
+
+        @media (min-width: 2560px) {justify-content: start; padding-inline-end: 0;} // (画像が四枚の場合) WQHD以上はスクロールが不要
+    }
+
+    &__progress {padding: 0 var(--side) var(--bottom);}
+
+    &__progress-track {
+        position: relative;
+        display: block;
+        height: 1px;
+        background-color: v.a(v.$text-color-dark, v.$opacity-half);
+
+        &::after {
+            --height: 3px;
+
+            content: '';
+            position: absolute;
+            top: calc((1px - var(--height)) / 2);
+            // 以下2変数は ../../js/script.js が設定する値。
+            // --visible: プログレスバー(横スクロール)の長さ用の変数
+            // --progress: プログレスバーの位置用の変数
+            left: calc((100% - 100% * var(--visible, 1)) * var(--progress, 0));
+            width: calc(100% * var(--visible, 1));
+            height: var(--height);
+            border-radius: var(--height);
+            background-color: v.a(v.$text-color-dark, v.$opacity-subtle);
+        }
+    }
+
+    &__nav[hidden], &__progress[hidden] {display: none;}                        // displayを明示した要素はhiddenでも消えないため、打ち消し用。
+}
+
+[class*="gallery__couple--"] {
+    --ratio-short:      3 / 4;
+    --ratio-tall:       2 / 3;
+    --drop-amplitude:   calc(var(--card) * 0.25);
+    --drop-anchor:      3;
+    --drop-step:        calc(pi * (3 - sqrt(5)) * 1rad); // golden-angle
+    --drop:             calc(var(--drop-amplitude) * (1 - cos((var(--n) - var(--drop-anchor)) * var(--drop-step))));
+    // {--drop-anchor}枚目がx=0になる余弦波の形。(上端から下げる形でのコーディングがシンプルなので1-cosの形で使用)
+    // 5枚目以降の写真を追加しても、少しランダムだが規則性がわずかに見え隠れするようなデザインにするため黄金角と余弦波を使用。
+    // amplitudeの2倍が最大の下げ幅になる。
+
+    grid-row: 2 / span 2;
+    display: grid;
+    grid-template-rows: subgrid;
+    width: var(--card);
+    scroll-snap-align: start;
+}
+
+.gallery__couple--featured  { grid-column: 1;   --n: 1;     --ratio: var(--ratio-short); }
+.gallery__couple--table     { grid-column: 2;   --n: 2;     --ratio: var(--ratio-tall); }
+.gallery__couple--pouring   { grid-column: 3;   --n: 3;     --ratio: var(--ratio-tall); }
+.gallery__couple--food      { grid-column: 4;   --n: 4;     --ratio: var(--ratio-short); }
+
+[class*="gallery__photo--"] {
+    grid-row: 1;
+    align-self: start;
+    width: 100%;
+    height: auto;
+    margin-top: var(--drop);
+    aspect-ratio: var(--ratio);
+    border-radius: 4px;
+    box-shadow:
+        0 8px 24px v.a(oklch(0.45 0.03 60), 0.06),
+        0 24px 72px v.a(oklch(0.45 0.03 60), 0.12);
+    object-fit: cover;
+    -webkit-user-drag: none;
+    user-select: none;
+}
+
+[class*="gallery__text--"] {
+    grid-row: 2;
+    padding-top: 1.5em;
+    padding-left: 0.5ch;
+    border-top: 1px solid v.a(v.$text-color-dark, v.$opacity-muted);
+    color: v.$text-color-dark;
+    font-feature-settings: "palt";
+    user-select: none;
+}
+
+.js-reveal {
+    [class*="gallery__couple--"] {
+        --reveal-step: 0.2s;                                                            // photo同士のappear間の秒数
+        --reveal-delay: calc(var(--reveal-order, 0) * var(--reveal-step));              // --reveal-order: 同時に画面へ入った組の中での順番
+        --reveal-lag: 0.3s;                                                             // photo -> textのappear間の秒数
+        --reveal-duration-photo: 2.4s;
+        --reveal-duration-text: 3s;
+        --ease-gentle: cubic-bezier(0.5, 0, 0.05, 1);
+        // photoがopacity 50%になるまでのduration:  0.8s
+        // photoがopacity 75%になるまでのduration:  1.05s
+        // textがopacity 50%になるまでのduration:   1s      (+delay 0.3s)
+        // textがopacity 75%になるまでのduration:   1.31s   (+delay 0.3s)
+        // textがopacity 100%になるまでのduration+delay:    3.3s
+    }
+
+    [class*="gallery__photo--"], [class*="gallery__text--"] {opacity: 0;}
+
+    .is-inview [class*="gallery__photo--"] {
+        opacity: 1;
+        transition: opacity var(--reveal-duration-photo) var(--ease-gentle) var(--reveal-delay);
+    }
+
+    .is-inview [class*="gallery__text--"] {
+        opacity: 1;
+        transition: opacity var(--reveal-duration-text) var(--ease-gentle) calc(var(--reveal-delay) + var(--reveal-lag));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .is-inview [class*="gallery__photo--"], .is-inview [class*="gallery__text--"] {transition: opacity 0.2s linear;}
+    }
+}
