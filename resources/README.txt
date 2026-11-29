@@ -30,7 +30,7 @@ URL
     unsplash__food-raw.jpg        https://unsplash.com/photos/IetYAspyv5k
     unsplash__bg-raw.jpg          https://unsplash.com/photos/Lwx-q6OdGAc
 
-Squoosh (.webp化)
+cwebp (.webp化)
     Lossy + Quality 80
 
 Adobe Photoshop
